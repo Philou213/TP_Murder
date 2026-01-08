@@ -4,6 +4,7 @@
 #include "Core/SessionSubsystem.h"
 
 #include "Core/Lobby_GameMode.h"
+#include "GameFramework/GameStateBase.h"
 #include "Kismet/GameplayStatics.h"
 
 void USessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -95,9 +96,11 @@ void USessionSubsystem::StartGame()
 
 	const FName GameMap("/Game/TP_Murder/Levels/Lvl_Murder");
 
+	int ExpectedPlayers = GetWorld()->GetGameState()->PlayerArray.Num();
+	
 	// Use seamless travel so PlayerControllers & PlayerStates persist
-	FString Options(TEXT("?listen")); 
-	World->ServerTravel(GameMap.ToString() + Options, false);
+	FString Options = FString::Printf(TEXT("?listen?ExpectedPlayers=%d"), ExpectedPlayers);
+	World->ServerTravel(GameMap.ToString() + Options);
 
 	UE_LOG(LogTemp, Log, TEXT("Starting game on map: %s"), *GameMap.ToString());
 }

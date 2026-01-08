@@ -24,6 +24,18 @@ public:
 	UPROPERTY(Replicated)
 	float MatchEndTime = 0;
 
+	UPROPERTY(ReplicatedUsing=OnRep_GameEnded, BlueprintReadOnly)
+	int GameEnded = 0;
+
+	UFUNCTION()
+	void OnRep_GameEnded();
+
+	UFUNCTION()
+	void SetNbInnnocentsAlive(int newNumber);
+
+	UFUNCTION()
+	int GetNbInnocentsAlive() { return NbInnocentsAlive; }
+
 	UFUNCTION()
 	void OnRep_TasksDone() const;
 	
@@ -43,5 +55,12 @@ public:
 
 	UPROPERTY(BlueprintAssignable)
 	FOnTasksUpdated OnTasksUpdated;
-	
+
+private:
+	UPROPERTY(Replicated)
+	int NbInnocentsAlive = 0;
+
+	FTimerHandle GameEndTimer;
+
+	void OnGameEndTimerFinished();
 };

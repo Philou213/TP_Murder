@@ -10,6 +10,7 @@
 #include "TP_MurderCameraManager.h"
 #include "Core/MyNetworkSubsystem.h"
 #include "Core/SessionSubsystem.h"
+#include "UI/Hud_Murder.h"
 #include "Widgets/Input/SVirtualJoystick.h"
 
 ATP_MurderPlayerController::ATP_MurderPlayerController()
@@ -20,8 +21,50 @@ ATP_MurderPlayerController::ATP_MurderPlayerController()
 	TimeSyncComponent = CreateDefaultSubobject<UTimeSyncComponent>(TEXT("TimeSyncComponent"));
 }
 
+void ATP_MurderPlayerController::Client_OnGameEnded_Implementation(int type)
+{
+	DisableInput(this);
+
+	if (type == 1)
+	{
+		if (InnocentWidgetClass)
+		{
+			InnocentWidget = CreateWidget<UUserWidget>(this, InnocentWidgetClass);
+			if (InnocentWidget)
+			{
+				InnocentWidget->AddToViewport(999);
+			}
+		}
+	}
+	else if (type == 2)
+	{
+		if (KillerWidgetClass)
+		{
+			KillerWidget = CreateWidget<UUserWidget>(this, KillerWidgetClass);
+			if (KillerWidget)
+			{
+				KillerWidget->AddToViewport(999);
+			}
+		}
+	}
+}
+
+void ATP_MurderPlayerController::ClientHandleDeath_Implementation()
+{
+	DisableInput(this);
+
+	if (DeathWidgetClass)
+	{
+		DeathWidget = CreateWidget<UUserWidget>(this, DeathWidgetClass);
+		if (DeathWidget)
+		{
+			DeathWidget->AddToViewport(999);
+		}
+	}
+}
+
 void ATP_MurderPlayerController::Client_ReceiveVisibleRoles_Implementation(const TArray<APlayerState*>& Targets,
-	const TArray<uint8>& VisibleRoles)
+                                                                           const TArray<uint8>& VisibleRoles)
 {
 	if (Targets.Num() != VisibleRoles.Num()) return;
 
@@ -52,6 +95,7 @@ void ATP_MurderPlayerController::Client_ReceiveVisibleRoles_Implementation(const
 		}*/
 	}
 }
+
 
 void ATP_MurderPlayerController::BeginPlay()
 {
@@ -101,6 +145,16 @@ void ATP_MurderPlayerController::PostSeamlessTravel()
 	StartRegister();
 }
 
+void ATP_MurderPlayerController::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+
+	if (AHud_Murder* HUD = Cast<AHud_Murder>(GetHUD()))
+	{
+		HUD->BindToPlayerState(GetPlayerState<ATP_Murder_PlayerState>());
+	}
+}
+
 void ATP_MurderPlayerController::StartRegister()
 {
 	if (UMyNetworkSubsystem* Subsystem = GetWorld()->GetSubsystem<UMyNetworkSubsystem>())
@@ -116,3 +170,4 @@ void ATP_MurderPlayerController::TogglePause()
 		Subsystem->GoToMainMenu();
 	}
 }
+

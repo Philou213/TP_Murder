@@ -2,7 +2,31 @@
 
 
 #include "Core/TP_Murder_GameState.h"
+
+#include "TP_MurderPlayerController.h"
+#include "Core/SessionSubsystem.h"
 #include "Net/UnrealNetwork.h"
+
+void ATP_Murder_GameState::OnRep_GameEnded()
+{
+	if (ATP_MurderPlayerController* PC = Cast<ATP_MurderPlayerController>(GetWorld()->GetFirstPlayerController()))
+	{
+		PC->Client_OnGameEnded(GameEnded);
+	}
+}
+
+void ATP_Murder_GameState::SetNbInnnocentsAlive(int newNumber)
+{
+	if (!HasAuthority()) return;
+
+	NbInnocentsAlive = newNumber;
+	if (NbInnocentsAlive <= 0)
+	{
+		GameEnded = 2;
+		OnRep_GameEnded();
+		GetWorld()->GetTimerManager().SetTimer(GameEndTimer, this, &ATP_Murder_GameState::OnGameEndTimerFinished,5, false);
+	}
+}
 
 void ATP_Murder_GameState::OnRep_TasksDone() const
 {
@@ -19,8 +43,16 @@ void ATP_Murder_GameState::AddTaskDone(const int Amount)
 	if (HasAuthority())
 	{
 		NbTasksDone += Amount;
+		if (NbTasksDone < 0) NbTasksDone = 0;
 
 		OnTasksUpdated.Broadcast(NbTasksDone, NbTasksRequired);
+
+		if (NbTasksDone >= NbTasksRequired)
+		{
+			GameEnded = 1;
+			OnRep_GameEnded();
+			GetWorld()->GetTimerManager().SetTimer(GameEndTimer, this, &ATP_Murder_GameState::OnGameEndTimerFinished,5, false);
+		}
 	}
 	
 }
@@ -54,4 +86,14 @@ void ATP_Murder_GameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 	DOREPLIFETIME(ATP_Murder_GameState, NbTasksDone);
 	DOREPLIFETIME(ATP_Murder_GameState, NbTasksRequired);
 	DOREPLIFETIME(ATP_Murder_GameState, MatchEndTime);
+	DOREPLIFETIME(ATP_Murder_GameState, NbInnocentsAlive);
+	DOREPLIFETIME(ATP_Murder_GameState, GameEnded);
+}
+
+void ATP_Murder_GameState::OnGameEndTimerFinished()
+{
+	if (USessionSubsystem* SessionManager = GetGameInstance()->GetSubsystem<USessionSubsystem>())
+	{
+		SessionManager->GoBackToLobby();
+	}
 }

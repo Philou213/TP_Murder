@@ -32,7 +32,20 @@ public:
 	UFUNCTION(Client, Reliable)
 	void Client_ReceiveVisibleRoles(const TArray<APlayerState*>& Targets, const TArray<uint8>& VisibleRoles);
 
+	UFUNCTION(Client, Reliable)
+	void ClientHandleDeath();
 
+	UFUNCTION(Client, Reliable)
+	void Client_OnGameEnded(int type);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="UI")
+	TSubclassOf<UUserWidget> DeathWidgetClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="UI")
+	TSubclassOf<UUserWidget> InnocentWidgetClass;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="UI")
+	TSubclassOf<UUserWidget> KillerWidgetClass;
 protected:
 
 	/** Input Mapping Contexts */
@@ -64,9 +77,19 @@ protected:
 
 	virtual void PostSeamlessTravel() override;
 
+	virtual void OnRep_PlayerState() override;
+
 private:
 	void StartRegister();
 	
 	void TogglePause();
-	
+
+	UPROPERTY()
+	UUserWidget* DeathWidget;
+
+	UPROPERTY()
+	UUserWidget* InnocentWidget;
+
+	UPROPERTY()
+	UUserWidget* KillerWidget;
 };

@@ -95,3 +95,5 @@ void AHud_Murder::OnInteractUpdated(bool bCanInteract, FString InteractableText)
 	if (ActiveWidget) ActiveWidget->UpdateInteractHint(bCanInteract, InteractableText);
 }
 
+
+

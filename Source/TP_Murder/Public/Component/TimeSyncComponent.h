@@ -7,7 +7,7 @@
 #include "TimeSyncComponent.generated.h"
 
 
-UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+UCLASS( ClassGroup=(Network), meta=(BlueprintSpawnableComponent) )
 class TP_MURDER_API UTimeSyncComponent : public UActorComponent
 {
 	GENERATED_BODY()

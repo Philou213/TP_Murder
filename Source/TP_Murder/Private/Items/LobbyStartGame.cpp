@@ -4,6 +4,7 @@
 #include "Items/LobbyStartGame.h"
 
 #include "TP_MurderCharacter.h"
+#include "Core/Lobby_GameMode.h"
 #include "Core/SessionSubsystem.h"
 
 // Sets default values
@@ -62,10 +63,10 @@ void ALobbyStartGame::OnInteract(APlayerController* Player)
 {
 	if (HasAuthority())
 	{
-		USessionSubsystem* SessionSubsystem = GetGameInstance()->GetSubsystem<USessionSubsystem>();
-		if (SessionSubsystem)
+		ALobby_GameMode* GM = GetWorld()->GetAuthGameMode<ALobby_GameMode>();
+		if (GM)
 		{
-			SessionSubsystem->StartGame();
+			GM->StartMatchCountdown();
 		}
 	}
 }

@@ -3,9 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Component/RewindableComponent.h"
 #include "GameFramework/Character.h"
 #include "Items/PlayerTask.h"
 #include "Logging/LogMacros.h"
+#include "Types/PlayerRoleTypes.h"
 #include "TP_MurderCharacter.generated.h"
 
 class UInputComponent;
@@ -52,7 +54,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category ="Input")
 	class UInputAction* InteractAction;
-	
+
+	UPROPERTY(EditAnywhere, Category ="Input")
+	class UInputAction* ShootAction;
 	
 public:
 	ATP_MurderCharacter();
@@ -61,6 +65,18 @@ public:
 
 	void SetOverlappingInteractable(AActor* Task);
 
+	UFUNCTION(Client, Reliable)
+	void SetMinigameOpened(bool Opened);
+	void ResetShootCooldown();
+
+	UFUNCTION(BlueprintCallable)
+	float GetShootCooldownRemaining() const;
+
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMinigameWindowStateChanged, bool, Opened);
+	
+	UPROPERTY(BlueprintAssignable)
+	FOnMinigameWindowStateChanged OnMinigameWindowStateChanged;
+	
 	DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnOverlapInteractableUpdate, bool, bIsOverlapping, FString, InteractionText);
 
 	UPROPERTY(BlueprintAssignable)
@@ -93,8 +109,23 @@ protected:
 	UFUNCTION(BlueprintCallable, Category="Input")
 	void Interact();
 
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void Shoot();
+
 	UFUNCTION(Server, Reliable)
 	void ServerInteract();
+
+	UFUNCTION(Server, Reliable, BlueprintCallable)
+	void ServerCompleteTask();
+	
+	UFUNCTION(Server, Reliable)
+	void ServerShoot(float Time, FVector Start, FVector Rotation, AActor* Target,float MaxRange);
+
+	UFUNCTION(Server, Reliable)
+	void SetShootCooldown();
+
+
+
 
 protected:
 
@@ -105,20 +136,50 @@ protected:
 	
 
 public:
-
+	UFUNCTION(Server, Reliable)
+	void ActivateOneTimeShot(bool activate = true);
+	
+	
 	/** Returns the first person mesh **/
 	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; }
 
 	/** Returns first person camera component **/
 	UCameraComponent* GetFirstPersonCameraComponent() const { return FirstPersonCameraComponent; }
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Network")
+	URewindableComponent* RewindableComponent;
+
+	UPROPERTY(Replicated, BlueprintReadOnly, Category="Shoot")
+	float ShootCooldownEndTime = 0.f;
+
+	UPROPERTY(EditAnywhere, Category="Shoot")
+	float ShootMaxRange = 1000.0f;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Shoot")
+    float ShootCooldown = 20.0f;
+
 	UFUNCTION()
 	void TintPlayer(FColor NewColor);
+
+	UFUNCTION()
+	void RoleUpdated(EPlayerRole NewRole);
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	void TryActiveOneTimeShot();
 	
 private:
 	AActor* OverlappingTask;
 
 	void SubscribeToPlayerState();
+	
 
+	UPROPERTY(Replicated)
+	bool bCanShoot;
+	
+	UPROPERTY(Replicated)
+    bool bIsOneTimeShot;
+
+	FTimerHandle ShootCooldownTimerHandle;
 };
 

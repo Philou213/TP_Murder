@@ -30,8 +30,8 @@ void ATP_Murder_PlayerState::SetPlayerColor(FColor NewColor)
 	if (HasAuthority())
 	{
 		PlayerColor = NewColor;
-		
 		OnColorUpdated.Broadcast(PlayerColor);
+		ForceNetUpdate();
 	}
 }
 
@@ -59,7 +59,7 @@ void ATP_Murder_PlayerState::CopyProperties(APlayerState* PlayerState)
 
 	if (ATP_Murder_PlayerState* NewPlayerState = Cast<ATP_Murder_PlayerState>(PlayerState))
 	{
-		NewPlayerState->SetPlayerColor(PlayerColor);
+		NewPlayerState->PlayerColor = PlayerColor;
 		NewPlayerState->ClockOffset = ClockOffset;
 		NewPlayerState->Ping = Ping;
 	}

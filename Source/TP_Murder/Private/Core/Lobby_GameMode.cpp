@@ -15,26 +15,6 @@ void ALobby_GameMode::PostLogin(APlayerController* NewPlayer)
 {
 	Super::PostLogin(NewPlayer);
 	RestartPlayer(NewPlayer);
-
-	if (NumPlayers >= NbPlayersRequired)
-	{
-		StartMatchCountdown(LobbyEndTime);
-	}
-}
-
-void ALobby_GameMode::HandleSeamlessTravelPlayer(AController*& C)
-{
-	Super::HandleSeamlessTravelPlayer(C);
-
-	if (AGameStateBase* GS = GameState)
-	{
-		 if (GS->PlayerArray.Num() >= NbPlayersRequired) StartMatchCountdown(LobbyEndTime);
-	}
-}
-
-void ALobby_GameMode::BeginPlay()
-{
-	Super::BeginPlay();
 }
 
 void ALobby_GameMode::Tick(float DeltaTime)
@@ -51,14 +31,17 @@ void ALobby_GameMode::Tick(float DeltaTime)
 	}
 }
 
-void ALobby_GameMode::StartMatchCountdown(float Duration)
+void ALobby_GameMode::StartMatchCountdown()
 {
-	if (ALobby_GameState* GS = GetGameState<ALobby_GameState>())
 	{
-		GS->LobbyEndTime = GetWorld()->GetRealTimeSeconds() + Duration;
+		if (ALobby_GameState* GS = GetGameState<ALobby_GameState>())
+		{
+			if (GS->PlayerArray.Num() >= NbPlayersRequired && GS->LobbyEndTime == 0.f)
+			{
+				GS->LobbyEndTime = GetWorld()->GetRealTimeSeconds() + LobbyEndTime;
+			}
+		}
 	}
-
-	//GetWorldTimerManager().SetTimer(EndLobbyHandle, this, &ALobby_GameMode::OnLobbyEndTimer, Duration, false);
 }
 
 

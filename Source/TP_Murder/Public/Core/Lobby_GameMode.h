@@ -25,13 +25,12 @@ public:
 	int NbPlayersRequired = 2;
 	
 	virtual void PostLogin(APlayerController* NewPlayer) override;
-	virtual void HandleSeamlessTravelPlayer(AController*& C) override;
-	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
+
+	void StartMatchCountdown();
 
 
 private:
 	FTimerHandle EndLobbyHandle;
-	void StartMatchCountdown(float Duration);
 	void OnLobbyEndTimer();
 };

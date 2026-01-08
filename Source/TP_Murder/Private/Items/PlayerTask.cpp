@@ -57,13 +57,17 @@ void APlayerTask::OnInteractionOverlapEnd(UPrimitiveComponent* OverlappedCompone
 	if (Player)
 	{
 		Player->SetOverlappingInteractable(nullptr);
+		Player->SetMinigameOpened(false);
 	}
 }
 
-void APlayerTask::OnInteract(APlayerController* Player)
+void APlayerTask::OnInteract(APlayerController* PlayerController)
 {
 	if (HasAuthority())
 	{
+		ATP_MurderCharacter* Player = Cast<ATP_MurderCharacter>(PlayerController->GetCharacter());
+		Player->SetMinigameOpened(true);
+		/*
 		if (ATP_Murder_GameState* GS = GetWorld()->GetGameState<ATP_Murder_GameState>())
 		{
 			if (const ATP_Murder_PlayerState* PS = Player->GetPlayerState<ATP_Murder_PlayerState>())
@@ -72,7 +76,7 @@ void APlayerTask::OnInteract(APlayerController* Player)
 				const int Amount = (PlayerRole == EPlayerRole::Innocent) ? 1 : -1;
 				GS->AddTaskDone(Amount);
 			}
-		}
+		}*/
 	}
 }
 

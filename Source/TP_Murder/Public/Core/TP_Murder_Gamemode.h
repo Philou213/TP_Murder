@@ -16,12 +16,11 @@ class TP_MURDER_API ATP_Murder_Gamemode : public ATP_MurderGameMode
 
 public:
 	ATP_Murder_Gamemode();
-	void Tick(float DeltaTime);
-
+	virtual void Tick(float DeltaTime) override;
+	virtual void HandleSeamlessTravelPlayer(AController*& C) override;
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	void StartMatchCountdown(float Duration);
 	void OnMatchEndTimer();
-	virtual void PostLogin(APlayerController* NewPlayer) override;
-	virtual void HandleSeamlessTravelPlayer(AController*& C) override;
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere ,Category="Rules")
@@ -31,17 +30,15 @@ public:
 	int NbOfTasksRequired = 3;
 
 	UPROPERTY(EditAnywhere ,Category="Rules")
-	int PlayersRequired = 2;
-
-	UPROPERTY(EditAnywhere ,Category="Rules")
 	float MatchDuration = 120;
 	
 private:
 	TArray<APlayerController*> ConnectedPlayers;
 	FTimerHandle EndMatchHandle;
-	
+	bool bRolesAssigned = false;
+	int ArrivedPlayerCount = 0;
+	int ExpectedPlayerCount = 0;
 	void AssignRoles() const;
 	void AssignTasksRequired() const;
-	bool CheckAllPlayersJoined() const;
 	void SendMaskedRolesToAllClients() const;
 };

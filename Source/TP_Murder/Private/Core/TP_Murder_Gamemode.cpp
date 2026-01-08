@@ -2,12 +2,13 @@
 
 
 #include "Public/Core/TP_Murder_Gamemode.h"
-
+#include "Algo/RandomShuffle.h"
 #include "EngineUtils.h"
 #include "TP_MurderPlayerController.h"
 #include "Core/SessionSubsystem.h"
 #include "Core/TP_Murder_GameState.h"
 #include "GameFramework/GameStateBase.h"
+#include "Kismet/GameplayStatics.h"
 #include "Public/Core/TP_Murder_PlayerState.h"
 
 ATP_Murder_Gamemode::ATP_Murder_Gamemode()
@@ -29,14 +30,35 @@ void ATP_Murder_Gamemode::Tick(float DeltaTime)
 	}
 }
 
+void ATP_Murder_Gamemode::HandleSeamlessTravelPlayer(AController*& C)
+{
+	Super::HandleSeamlessTravelPlayer(C);
+
+	ArrivedPlayerCount++;
+
+	if (!bRolesAssigned && ArrivedPlayerCount == ExpectedPlayerCount)
+	{
+		AssignRoles();
+		StartMatchCountdown(MatchDuration);
+		bRolesAssigned = true;
+	}
+}
+
+void ATP_Murder_Gamemode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+
+	ExpectedPlayerCount = FCString::Atoi(
+	*UGameplayStatics::ParseOption(Options, TEXT("ExpectedPlayers"))
+);
+}
+
 void ATP_Murder_Gamemode::StartMatchCountdown(float Duration)
 {
 	if (ATP_Murder_GameState* GS = GetGameState<ATP_Murder_GameState>())
 	{
 		GS->MatchEndTime = GetWorld()->GetRealTimeSeconds() + Duration;
 	}
-
-	//GetWorldTimerManager().SetTimer(EndMatchHandle, this, &ATP_Murder_Gamemode::OnMatchEndTimer, Duration, false);
 }
 
 void ATP_Murder_Gamemode::OnMatchEndTimer()
@@ -51,43 +73,19 @@ void ATP_Murder_Gamemode::OnMatchEndTimer()
 	}
 }
 
-void ATP_Murder_Gamemode::PostLogin(APlayerController* NewPlayer)
-{
-	Super::PostLogin(NewPlayer);
-
-	if (CheckAllPlayersJoined())
-	{
-		AssignRoles();
-		StartMatchCountdown(MatchDuration);
-	}
-}
-
-void ATP_Murder_Gamemode::HandleSeamlessTravelPlayer(AController*& C)
-{
-	Super::HandleSeamlessTravelPlayer(C);
-
-	if (CheckAllPlayersJoined())
-	{
-		AssignRoles();
-		StartMatchCountdown(MatchDuration);
-	}
-}
-
 void ATP_Murder_Gamemode::BeginPlay()
 {
 	Super::BeginPlay();
-
 	AssignTasksRequired();
 }
 
 void ATP_Murder_Gamemode::AssignRoles() const
 {
-	//TODO: Use ratio
 	// Only Server
 	if (!HasAuthority()) return;
 
-	AGameStateBase* GS = GameState;
-	if (!GS) return;
+	ATP_Murder_GameState* GS = GetGameState<ATP_Murder_GameState>();
+	if (!IsValid(GS)) return;
 
 	// Get all player states
 	TArray<ATP_Murder_PlayerState*> PlayerStates;
@@ -102,10 +100,7 @@ void ATP_Murder_Gamemode::AssignRoles() const
 	if (PlayerStates.Num() == 0) return;
 
 	// Shuffle array
-	PlayerStates.Sort([](const ATP_Murder_PlayerState& A, const ATP_Murder_PlayerState& B)
-	{
-		return FMath::RandBool();
-	});
+	Algo::RandomShuffle(PlayerStates);
 
 	// Assign roles
 	for (int32 i = 0; i < PlayerStates.Num(); ++i)
@@ -113,6 +108,8 @@ void ATP_Murder_Gamemode::AssignRoles() const
 		EPlayerRole PlayerRole = (i < RatioEnemy) ? EPlayerRole::Traitor : EPlayerRole::Innocent;
 		PlayerStates[i]->SetPlayerRole(PlayerRole);
 	}
+
+	GS->SetNbInnnocentsAlive(PlayerStates.Num() - RatioEnemy);
 
 	SendMaskedRolesToAllClients();
 	
@@ -124,15 +121,6 @@ void ATP_Murder_Gamemode::AssignTasksRequired() const
 	{
 		GS->SetTaskRequired(NbOfTasksRequired);
 	}
-}
-
-bool ATP_Murder_Gamemode::CheckAllPlayersJoined() const
-{
-	if (AGameStateBase* GS = GameState)
-	{
-		return GS->PlayerArray.Num() >= PlayersRequired;
-	}
-	return false;
 }
 
 // Build and send per-client masked roles
